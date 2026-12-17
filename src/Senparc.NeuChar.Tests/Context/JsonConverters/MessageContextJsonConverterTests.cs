@@ -1,15 +1,102 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Senparc.NeuChar.Context;
 using Senparc.NeuChar.Entities;
+using Senparc.NeuChar.Tests.Context;
+using Senparc.Weixin.MP.Entities;
+using Senparc.Weixin.MP.MessageContexts;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json;
+using System.Xml.Linq;
 
 namespace Senparc.NeuChar.Tests.Context.JsonConverters
 {
     [TestClass]
     public class MessageContextJsonConverterTests
     {
+        [TestMethod]
+        public void DistributedCacheSerializationPreservesRuntimeMessageProperties()
+        {
+            var context = new DefaultMpMessageContext { AppId = "wxtest", UserName = "openid-1" };
+            context.RequestMessages.Add(new RequestMessageEvent_Subscribe
+            {
+                FromUserName = "openid-1",
+                ToUserName = "gh_test",
+                EventKey = "qrscene_1",
+                Ticket = "ticket-1"
+            });
+            context.RequestMessages.Add(new RequestMessageText
+            {
+                FromUserName = "openid-1",
+                ToUserName = "gh_test",
+                Content = "hello"
+            });
+            context.ResponseMessages.Add(new ResponseMessageText
+            {
+                FromUserName = "openid-1",
+                ToUserName = "gh_test",
+                Content = "reply"
+            });
+
+            var options = MessageContextJsonConverter<DefaultMpMessageContext, IRequestMessageBase, IResponseMessageBase>
+                .CreateSerializerOptions();
+            var json = JsonSerializer.Serialize(context, context.GetType(), options);
+            using (var document = JsonDocument.Parse(json))
+            {
+                var eventMessage = document.RootElement.GetProperty("RequestMessages")[0];
+                Assert.AreEqual("qrscene_1", eventMessage.GetProperty("EventKey").GetString());
+                Assert.AreEqual("ticket-1", eventMessage.GetProperty("Ticket").GetString());
+                Assert.IsTrue(eventMessage.GetProperty("Event").ValueKind == JsonValueKind.String);
+            }
+
+            var restored = MessageContextJsonConverter<DefaultMpMessageContext, IRequestMessageBase, IResponseMessageBase>
+                .Deserialize(json);
+            Assert.AreEqual(2, restored.RequestMessages.Count);
+            var restoredEvent = restored.RequestMessages[0] as RequestMessageEvent_Subscribe;
+            Assert.IsNotNull(restoredEvent);
+            Assert.AreEqual("qrscene_1", restoredEvent.EventKey);
+            Assert.AreEqual("ticket-1", restoredEvent.Ticket);
+            Assert.AreEqual("hello", ((RequestMessageText)restored.RequestMessages[1]).Content);
+            Assert.AreEqual("reply", ((ResponseMessageText)restored.ResponseMessages[0]).Content);
+
+            var unknownMessage = new RequestMessageUnknownType
+            {
+                RequestDocument = new XDocument(new XElement("xml"))
+            };
+            var unknownJson = JsonSerializer.Serialize<IRequestMessageBase>(unknownMessage, options);
+            using (var unknownDocument = JsonDocument.Parse(unknownJson))
+            {
+                Assert.IsFalse(unknownDocument.RootElement.TryGetProperty("RequestDocument", out _));
+            }
+        }
+
+        [TestMethod]
+        public void DistributedCacheDeserializationSkipsEventsWithoutEventName()
+        {
+            var json = "{\"RequestMessages\":[{\"MsgType\":" + (int)RequestMsgType.Event + "}]}";
+
+            var restored = MessageContextJsonConverter<DefaultMpMessageContext, IRequestMessageBase, IResponseMessageBase>
+                .Deserialize(json);
+
+            Assert.AreEqual(0, restored.RequestMessages.Count);
+        }
+
+        [TestMethod]
+        public void RuntimeSerializationPreservesPropertiesForConcreteBaseTypes()
+        {
+            var context = new CustomMessageContext();
+            context.RequestMessages.Add(new RequestMessageText { Content = "hello" });
+
+            var options = MessageContextJsonConverter<CustomMessageContext, RequestMessageBase, ResponseMessageBase>
+                .CreateSerializerOptions();
+            var json = JsonSerializer.Serialize(context, context.GetType(), options);
+            var restored = MessageContextJsonConverter<CustomMessageContext, RequestMessageBase, ResponseMessageBase>
+                .Deserialize(json);
+
+            Assert.AreEqual("hello", ((RequestMessageText)restored.RequestMessages[0]).Content);
+        }
+
         [TestMethod]
         [TestCategory("CO2NET4Migration")]
         public void ConvertTest()
