@@ -76,6 +76,21 @@ namespace Senparc.NeuChar.Context
                 : new JsonSerializerOptions(options);
 
             result.PropertyNameCaseInsensitive = true;
+            if (!ContainsRuntimeMessageConverter<TRequest>(result))
+            {
+                result.Converters.Add(new RuntimeMessageJsonConverter<TRequest>());
+            }
+
+            if (!ContainsRuntimeMessageConverter<TResponse>(result))
+            {
+                result.Converters.Add(new RuntimeMessageJsonConverter<TResponse>());
+            }
+
+            if (!ContainsStringEnumConverter(result))
+            {
+                result.Converters.Add(new JsonStringEnumConverter());
+            }
+
             if (!ContainsCurrentConverter(result))
             {
                 result.Converters.Add(new MessageContextJsonConverter<TMC, TRequest, TResponse>());
@@ -192,6 +207,11 @@ namespace Senparc.NeuChar.Context
                 }
 
                 var msgType = JsonSerializer.Deserialize<RequestMsgType>(msgTypeElement.GetRawText(), options);
+                if (msgType == RequestMsgType.Event && !TryGetProperty(requestMessage, "Event", out _))
+                {
+                    continue;
+                }
+
                 var emptyEntity = messageContext.GetRequestEntityMappingResult(msgType, ConvertToXDocument(requestMessage));
                 if (emptyEntity == null)
                 {
@@ -412,6 +432,68 @@ namespace Senparc.NeuChar.Context
             }
 
             return false;
+        }
+
+        private static bool ContainsStringEnumConverter(JsonSerializerOptions options)
+        {
+            foreach (var converter in options.Converters)
+            {
+                if (converter is JsonStringEnumConverter)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool ContainsRuntimeMessageConverter<TMessage>(JsonSerializerOptions options)
+            where TMessage : class
+        {
+            foreach (var converter in options.Converters)
+            {
+                if (converter is RuntimeMessageJsonConverter<TMessage>)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private sealed class RuntimeMessageJsonConverter<TMessage> : JsonConverter<TMessage>
+            where TMessage : class
+        {
+            public override TMessage Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                var readOptions = new JsonSerializerOptions(options);
+                RemoveRuntimeMessageConverters(readOptions);
+                return JsonSerializer.Deserialize<TMessage>(ref reader, readOptions);
+            }
+
+            public override void Write(Utf8JsonWriter writer, TMessage value, JsonSerializerOptions options)
+            {
+                if (value == null)
+                {
+                    writer.WriteNullValue();
+                    return;
+                }
+
+                var writeOptions = new JsonSerializerOptions(options);
+                RemoveRuntimeMessageConverters(writeOptions);
+                JsonSerializer.Serialize(writer, value, value.GetType(), writeOptions);
+            }
+
+            private static void RemoveRuntimeMessageConverters(JsonSerializerOptions options)
+            {
+                for (var i = options.Converters.Count - 1; i >= 0; i--)
+                {
+                    if (options.Converters[i] is RuntimeMessageJsonConverter<TMessage>)
+                    {
+                        options.Converters.RemoveAt(i);
+                    }
+                }
+            }
         }
     }
 }
