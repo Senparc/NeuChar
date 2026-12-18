@@ -34,6 +34,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Xml.Linq;
 
 namespace Senparc.NeuChar.Entities
@@ -51,6 +52,7 @@ namespace Senparc.NeuChar.Entities
         /// <summary>
         /// 响应消息的XML对象（明文）
         /// </summary>
+        [JsonIgnore]
         public XDocument ResponseDocument { get; set; }
 
     }

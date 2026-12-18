@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<TargetFrameworks>net462;netstandard2.0;netstandard2.1</TargetFrameworks>
-		<Version>3.0.0</Version>
+		<Version>3.0.2</Version>
 		<AssemblyName>Senparc.NeuChar</AssemblyName>
 		<RootNamespace>Senparc.NeuChar</RootNamespace>
 		<!--<FrameworkPathOverride Condition="'$(TargetFramework)' == 'net35'">$(Net35FrameworkPathOverride)</FrameworkPathOverride>-->
@@ -123,6 +123,9 @@
 			[2025-09-06] v2.6.1-beta.2 RequestMessageBase.MsgId 类型由 long 改为 object，添加使用JSON字符串的构造函数，添加RequestJsonStr、ResponseJsonStr和FinalResponseJsonStr属性
 			[2025-10-29] v2.6.2 Upate CO2NET, ready to support for .NET 10.0
 			[2026-07-23] v3.0.0 升级至 CO2NET 4.1.0，迁移至 System.Text.Json，并更新消息上下文缓存反序列化
+			[2026-12-18] v3.0.1 修复 System.Text.Json 下上下文消息多态属性丢失、事件枚举映射和未知消息 XML 循环序列化问题
+			[2026-12-18] v3.0.1 恢复旧版 Newtonsoft.Json JObject 扩展签名，兼容已编译调用方
+			[2026-12-18] v3.0.2 适配 CO2NET 5.0.1：net10.0 CO2NET 核心资产隔离 Newtonsoft.Json，保留 .NET Standard 旧系统兼容入口
 		</PackageReleaseNotes>
 		<RepositoryUrl>https://github.com/Senparc/NeuChar</RepositoryUrl>
 		<Configurations>Debug;Release;Test</Configurations>
@@ -180,8 +183,9 @@
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
-		<PackageReference Include="Senparc.CO2NET" Version="4.1.0" />
+		<PackageReference Include="Senparc.CO2NET" Version="5.0.1" />
 		<PackageReference Include="Senparc.CO2NET.APM" Version="2.1.4" />
+		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Update="Microsoft.SourceLink.GitHub" Version="8.0.0" />

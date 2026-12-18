@@ -38,10 +38,10 @@ namespace Senparc.NeuChar.Tests.Extensions
 
         [TestMethod]
         [TestCategory("CO2NET4Migration")]
-        public void CoreAssemblyDoesNotReferenceNewtonsoftJsonTest()
+        public void LegacyNewtonsoftExtensionSurfaceRemainsAvailableTest()
         {
             var references = typeof(SystemTextJsonExtensions).Assembly.GetReferencedAssemblies();
-            Assert.IsFalse(Array.Exists(references, reference =>
+            Assert.IsTrue(Array.Exists(references, reference =>
                 string.Equals(reference.Name, "Newtonsoft.Json", StringComparison.OrdinalIgnoreCase)));
         }
 

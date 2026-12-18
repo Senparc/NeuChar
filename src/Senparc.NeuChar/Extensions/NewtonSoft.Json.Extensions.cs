@@ -26,6 +26,9 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
     
     
     创建标识：Senparc - 20200212
+
+    修改标识：Senparc - 20261218
+    修改描述：v3.0.1 恢复旧版 Newtonsoft.Json JObject 扩展方法签名，兼容已编译调用方
     
 
 ----------------------------------------------------------------*/
@@ -33,6 +36,7 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
 using System;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Newtonsoft.Json.Linq;
 
 namespace Senparc.NeuChar.Extensions
 {
@@ -130,6 +134,38 @@ namespace Senparc.NeuChar.Extensions
     [Obsolete("Use SystemTextJsonExtensions with System.Text.Json.Nodes.JsonObject.")]
     public static class NewtonSoft
     {
+        /// <summary>
+        /// 从旧版 Newtonsoft.Json 对象中尝试获取值，保留 v2.x 的二进制调用签名。
+        /// </summary>
+        public static T TryGetValue<T>(this JObject obj, string propertyName, Action<JToken> action = null, StringComparison stringComparison = StringComparison.OrdinalIgnoreCase)
+        {
+            if (!obj.TryGetValue(propertyName, stringComparison, out var value))
+            {
+                return default;
+            }
+
+            action?.Invoke(value);
+            return value == null
+                ? default
+                : value is JObject childObject
+                    ? childObject.ToObject<T>()
+                    : value.Value<T>();
+        }
+
+        /// <summary>
+        /// 从旧版 Newtonsoft.Json 对象中尝试获取指定类型的值，保留 v2.x 的二进制调用签名。
+        /// </summary>
+        public static object TryGetValue(this JObject obj, string propertyName, Type type, Action<JToken> action = null, StringComparison stringComparison = StringComparison.OrdinalIgnoreCase)
+        {
+            if (!obj.TryGetValue(propertyName, stringComparison, out var value))
+            {
+                return null;
+            }
+
+            action?.Invoke(value);
+            return value?.ToObject(type);
+        }
+
         /// <summary>
         /// 从 JSON 对象中尝试获取值。
         /// </summary>
