@@ -2,79 +2,85 @@
 
 # NeuChar
 
-Senparc.NeuChar 跨平台信息交互标准。使用 NeuChar 标准可以跨平台兼容不同平台的交互信息设置，一次设置，多平台共享。
+Senparc.NeuChar is a cross-platform interaction standard for message platforms. It
+allows one message and application model to be shared across multiple platforms.
+The Chinese documentation is preserved in [README.cn.md](README.cn.md).
 
 [![Build status](https://mysenparc.visualstudio.com/Senparc%20SDK/_apis/build/status/NeuChar/Senparc.NeuCHar-%20CI)](https://mysenparc.visualstudio.com/Senparc%20SDK/_build/latest?definitionId=14)
 [![NuGet](https://img.shields.io/nuget/dt/Senparc.NeuChar.svg)](https://www.nuget.org/packages/Senparc.NeuChar)
 [![license](https://img.shields.io/github/license/Senparc/NeuChar.svg)](http://www.apache.org/licenses/LICENSE-2.0)
 
+| Package | Assembly | NuGet | Supported targets |
+|---------|----------|-------|-------------------|
+| NeuChar | Senparc.NeuChar.dll | [NuGet](https://www.nuget.org/packages/Senparc.NeuChar) | .NET Framework 4.6.2, .NET Standard 2.0/2.1, .NET 10 |
+| NeuChar.App | Senparc.NeuChar.App.dll | [NuGet](https://www.nuget.org/packages/Senparc.NeuChar.App) | .NET Framework 4.6.2, .NET Core |
+| NeuChar.AspNet | Senparc.NeuChar.AspNet.dll | [NuGet](https://www.nuget.org/packages/Senparc.NeuChar.AspNet) | .NET Framework 4.6.2, .NET Core |
 
-| 名称    |        DLL          |  Nuget                                                                                | 支持 .NET 版本 
-|---------|---------------------|---------------------------------------------------------------------------------------|--------------------------------------
-| NeuChar | Senparc.NeuChar.dll   | [![Senparc.NeuChar][1.1]][1.2]    [![Senparc.NeuChar][nuget-img-base]][nuget-url-base]  |   ![.NET 4.6.2][net462Y]    ![.NET Core][coreY]  ![.NET 8][net8Y]
-| NeuChar.App | Senparc.NeuChar.App.dll   | [![Senparc.NeuChar.App][2.1]][2.2]    [![Senparc.NeuChar.App][nuget-img-base-app]][nuget-url-base-app]  |   ![.NET 4.6.2][net462Y]  ![.NET Core][coreY]  ![.NET 8][net8Y]
-| NeuChar.AspNet | Senparc.NeuChar.AspNet.dll   | [![Senparc.NeuChar.AspNet.App][2.1]][2.2]    [![Senparc.NeuChar.App][nuget-img-base-app]][nuget-url-base-app]  |  ![.NET 4.6.2][net462Y]    ![.NET Core][coreY]  ![.NET 8][net8Y]
+## JSON and Native AOT compatibility
 
+The net10.0 asset uses `System.Text.Json` and does not depend on Newtonsoft.Json.
+Use `JsonSerializerContext`/`JsonTypeInfo` overloads in Native AOT applications.
+The .NET Standard assets retain the legacy Newtonsoft.Json compatibility surface
+for existing applications and compiled callers.
 
-[1.1]: https://img.shields.io/nuget/v/Senparc.NeuChar.svg?style=flat
-[1.2]: https://www.nuget.org/packages/Senparc.NeuChar
-[2.1]: https://img.shields.io/nuget/v/Senparc.NeuChar.App.svg?style=flat
-[2.2]: https://www.nuget.org/packages/Senparc.NeuChar.App
+Message context cache serialization preserves runtime request and response message
+types, including derived message fields. Legacy cache payloads remain readable.
+Unknown runtime types must be registered with source-generated metadata or restored
+through an explicit application converter; arbitrary type activation is intentionally
+not supported.
 
+## Installation
 
-[net462Y]: https://img.shields.io/badge/4.6.2-Y-brightgreen.svg
-[net462N]: https://img.shields.io/badge/4.6.2-N-lightgrey.svg
-[coreY]: https://img.shields.io/badge/.NET%20Core-Y-brightgreen.svg
-[coreN]: https://img.shields.io/badge/.NET%20Core-N-lightgrey.svg
-[coreN-]: https://img.shields.io/badge/.NET%20Core----lightgrey.svg
-[net8Y]: https://img.shields.io/badge/.NET%208.0-Y-brightgreen.svg
-[net8N]: https://img.shields.io/badge/.NET%208.0-N-lightgrey.svg
-
-[nuget-img-base]: https://img.shields.io/nuget/dt/Senparc.NeuChar.svg
-[nuget-url-base]: https://www.nuget.org/packages/Senparc.NeuChar
-
-[nuget-img-base-app]: https://img.shields.io/nuget/dt/Senparc.NeuChar.App.svg
-[nuget-url-base-app]: https://www.nuget.org/packages/Senparc.NeuChar.App
-
-## 线上 SaaS 集成服务
-
-官网：<a href="https://www.neuchar.com" target="_blank">https://www.neuchar.com</a>
-
-> https://www.neuchar.com 提供了一整套基于 Senparc.NeuChar 标准的服务平台，同时服务于开发者（提供 App）以及运营者（订阅 App）。<br>
-> 开发者提供的一个 App，即可同时被多个平台的运营人员使用；运营人员维护一次信息，即可同时同步到多个平台。
-
-
-
-## 如何使用 Nuget 安装？
-
-* NeuChar Nuget 地址：https://www.nuget.org/packages/Senparc.NeuChar
-* 命令：
-```
+```powershell
 PM> Install-Package Senparc.NeuChar
 ```
 
-## RequestMsgType 支持（存在）情况
+## NuGet publishing
 
-| 枚举类型        |   微信<br>公众号   |    钉钉    |    QQ公众号  |  头条第三方   |  Facebook  |   
-|----------------|-------------------|------------|-------------|--------------|------------|
-|  Text          |    Y              |      Y     |       Y     |       -      |      Y     |
-|  Location      |    Y              |      N     |       Y     |       -      |      -     |
-|  Image         |    Y              |      Y     |       -     |       -      |      Y     |
-|  Voice         |    Y              |      Y     |       N     |       -      |      -     |
-|  Video         |    Y              |      N     |       N     |       -      |      -     |
-|  Link          |    Y              |      Y     |       N     |       -      |      -     |
-|  ShortVideo    |    Y              |      N     |       N     |       -      |      -     |
-|  Event         |    Y              |      N     |       Y     |       -      |      -     |
-|  File          |    Y              |      Y     |       N     |       -      |      -     |
-|  OA            |    N              |      Y     |       N     |       -      |      -     |
+The [GitHub Actions workflow](.github/workflows/nuget-publish.yml) builds on pushes
+and pull requests to `master`, runs the existing `CO2NET4Migration` test gate, and
+packs all three NeuChar packages. Test results and packages are retained as
+artifacts. This gate is not the full test suite: the published WeiXin packages
+still depend on CO2NET 3.x.
 
-Y：支持，N：不支持，-：待确定（较为可能不支持）
+Before enabling OIDC publishing:
 
-> 微信消息文档：https://mp.weixin.qq.com/wiki?t=resource/res_main&id=mp1421140453<br>
-> 钉钉消息文档：https://open-doc.dingtalk.com/microapp/serverapi2/al5qyp<br>
+1. Configure a [nuget.org trusted publishing policy](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
+   for the account or organization owning the packages: repository owner
+   `Senparc`, repository `NeuChar`, workflow file `nuget-publish.yml`, and
+   environment `nuget-publish`. Its scopes must permit publishing
+   `Senparc.NeuChar`, `Senparc.NeuChar.App`, and `Senparc.NeuChar.AspNet`.
+2. Create the GitHub environment `nuget-publish`, restrict deployments to
+   `master` and add approvals as appropriate, and set the `NUGET_USER` secret to
+   the nuget.org username (not email address).
+3. Disable the Azure DevOps NuGet push or its automatic trigger to avoid
+   concurrent publishers. Revoke its long-lived API key after confirming that
+   a manual GitHub publish succeeds.
 
+Publishing is disabled by default. Run the workflow manually on `master` and
+select `publish`, or set the repository variable `ENABLE_GITHUB_NUGET_PUBLISH`
+to `true` to publish on pushes to `master`. Publishing uses short-lived OIDC
+credentials, skips existing versions, and retains per-package logs and a summary.
+Symbol packages are retained as artifacts and handled by `dotnet nuget push` as
+in the Azure DevOps pipeline.
 
-## QQ 技术交流群
+## Online SaaS integration
 
-<img src="https://sdk.weixin.senparc.com/images/QQ_Group_Avatar/NeuChar/QQ-Group.jpg" width="380" />
+NeuChar-based services are available at <https://www.neuchar.com>.
 
+## Request message types
+
+| Message type | WeChat Official Account | DingTalk | QQ Official Account | Toutiao | Facebook |
+|--------------|-------------------------|----------|---------------------|---------|----------|
+| Text | Y | Y | Y | - | Y |
+| Location | Y | N | Y | - | - |
+| Image | Y | Y | - | - | Y |
+| Voice | Y | Y | N | - | - |
+| Video | Y | N | N | - | - |
+| Link | Y | Y | N | - | - |
+| ShortVideo | Y | N | N | - | - |
+| Event | Y | N | Y | - | - |
+| File | Y | Y | N | - | - |
+| OA | N | Y | N | - | - |
+
+`Y` means supported, `N` means unsupported, and `-` means not yet confirmed.

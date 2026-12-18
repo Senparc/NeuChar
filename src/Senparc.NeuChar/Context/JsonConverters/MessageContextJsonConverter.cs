@@ -21,17 +21,17 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
 /*----------------------------------------------------------------
     Copyright (C) 2026 Senparc
 
-    文件名：MessageContextJsonConverter.cs
-    文件功能描述：使用 System.Text.Json 还原包含多态消息的 MessageContext
+    Filename: MessageContextJsonConverter.cs
+    File description: Restores MessageContext instances containing polymorphic messages with System.Text.Json
 
 
-    创建标识：Senparc - 20190915
+    Creation identifier: Senparc - 20190915
 
-    修改标识：Senparc - 20260723
-    修改描述：v3.0.0 迁移至 System.Text.Json，并兼容 CO2NET 4.x 的动态缓存对象
+    Modification identifier: Senparc - 20260723
+    Modification description: v3.0.0 Migrated to System.Text.Json and added CO2NET 4.x dynamic cache compatibility
 
-    修改标识：Senparc - 20261218
-    修改描述：v3.0.1 保留上下文消息运行时类型和事件枚举名称，兼容分布式缓存往返
+    Modification identifier: Senparc - 20261218
+    Modification description: v3.0.1 Preserved runtime message types and event enum names across distributed cache round trips
 
 ----------------------------------------------------------------*/
 
@@ -49,7 +49,7 @@ using System.Xml.Linq;
 namespace Senparc.NeuChar.Context
 {
     /// <summary>
-    /// 使用 System.Text.Json 反序列化包含多态请求、响应消息的上下文。
+    /// Restores a context containing polymorphic request and response messages with System.Text.Json.
     /// </summary>
     public class MessageContextJsonConverter<TMC, TRequest, TResponse> : JsonConverter<TMC>
         where TMC : class, IMessageContext<TRequest, TResponse>, new()
@@ -57,7 +57,7 @@ namespace Senparc.NeuChar.Context
         where TResponse : class, IResponseMessageBase
     {
         /// <summary>
-        /// 使用默认的 Senparc JSON 兼容设置反序列化消息上下文。
+        /// Deserializes a message context with the default Senparc JSON compatibility settings.
         /// </summary>
         public static TMC Deserialize(string json, JsonSerializerOptions options = null)
         {
@@ -70,7 +70,7 @@ namespace Senparc.NeuChar.Context
         }
 
         /// <summary>
-        /// 创建包含当前转换器的 JSON 设置。
+        /// Creates JSON options containing the current converter.
         /// </summary>
         public static JsonSerializerOptions CreateSerializerOptions(JsonSerializerOptions options = null)
         {
@@ -188,7 +188,7 @@ namespace Senparc.NeuChar.Context
                 }
                 catch (JsonException)
                 {
-                    // 兼容历史缓存：类型已经移动或旧 JSON 形状与当前类型不一致时，回退为动态值。
+                    // Preserve historical cache entries when the type moved or its JSON shape changed.
                 }
             }
 

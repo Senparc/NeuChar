@@ -21,14 +21,14 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
 /*----------------------------------------------------------------
     Copyright (C) 2025 Senparc
     
-    文件名：NewtonSoft.Json.Extensions.cs
-    文件功能描述：System.Text.Json DOM 扩展方法（保留旧类型名作为源码迁移入口）
+    Filename: NewtonSoft.Json.Extensions.cs
+    File description: System.Text.Json DOM extensions with legacy source migration entry points
     
     
-    创建标识：Senparc - 20200212
+    Creation identifier: Senparc - 20200212
 
-    修改标识：Senparc - 20261218
-    修改描述：v3.0.1 恢复旧版 Newtonsoft.Json JObject 扩展方法签名，兼容已编译调用方
+    Modification identifier: Senparc - 20261218
+    Modification description: v3.0.1 Restored legacy Newtonsoft.Json JObject extension signatures for compiled callers
     
 
 ----------------------------------------------------------------*/
@@ -36,17 +36,19 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
 using System;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+#if !NET10_0_OR_GREATER
 using Newtonsoft.Json.Linq;
+#endif
 
 namespace Senparc.NeuChar.Extensions
 {
     /// <summary>
-    /// System.Text.Json DOM 扩展方法
+    /// System.Text.Json DOM extensions.
     /// </summary>
     public static class SystemTextJsonExtensions
     {
         /// <summary>
-        /// 从 JSON 对象中尝试获取值
+        /// Gets a value from a JSON object.
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="obj"></param>
@@ -71,7 +73,7 @@ namespace Senparc.NeuChar.Extensions
         }
 
         /// <summary>
-        /// 从 JSON 对象中尝试获取值
+        /// Gets a value of a specified type from a JSON object.
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="obj"></param>
@@ -129,14 +131,16 @@ namespace Senparc.NeuChar.Extensions
     }
 
     /// <summary>
-    /// 兼容旧静态类名称。新代码请使用 <see cref="SystemTextJsonExtensions"/>。
+    /// Legacy static class name retained for source compatibility. New code should use
+    /// <see cref="SystemTextJsonExtensions"/>.
     /// </summary>
     [Obsolete("Use SystemTextJsonExtensions with System.Text.Json.Nodes.JsonObject.")]
     public static class NewtonSoft
     {
-        /// <summary>
-        /// 从旧版 Newtonsoft.Json 对象中尝试获取值，保留 v2.x 的二进制调用签名。
-        /// </summary>
+#if !NET10_0_OR_GREATER
+            /// <summary>
+            /// Gets a value from a legacy Newtonsoft.Json object while preserving the v2.x binary signature.
+            /// </summary>
         public static T TryGetValue<T>(this JObject obj, string propertyName, Action<JToken> action = null, StringComparison stringComparison = StringComparison.OrdinalIgnoreCase)
         {
             if (!obj.TryGetValue(propertyName, stringComparison, out var value))
@@ -151,9 +155,11 @@ namespace Senparc.NeuChar.Extensions
                     ? childObject.ToObject<T>()
                     : value.Value<T>();
         }
+#endif
 
+#if !NET10_0_OR_GREATER
         /// <summary>
-        /// 从旧版 Newtonsoft.Json 对象中尝试获取指定类型的值，保留 v2.x 的二进制调用签名。
+        /// Gets a typed value from a legacy Newtonsoft.Json object while preserving the v2.x binary signature.
         /// </summary>
         public static object TryGetValue(this JObject obj, string propertyName, Type type, Action<JToken> action = null, StringComparison stringComparison = StringComparison.OrdinalIgnoreCase)
         {
@@ -165,9 +171,10 @@ namespace Senparc.NeuChar.Extensions
             action?.Invoke(value);
             return value?.ToObject(type);
         }
+#endif
 
         /// <summary>
-        /// 从 JSON 对象中尝试获取值。
+        /// Gets a value from a JSON object.
         /// </summary>
         public static T TryGetValue<T>(JsonObject obj, string propertyName, Action<JsonNode> action = null, StringComparison stringComparison = StringComparison.OrdinalIgnoreCase)
         {
@@ -175,7 +182,7 @@ namespace Senparc.NeuChar.Extensions
         }
 
         /// <summary>
-        /// 从 JSON 对象中尝试获取指定类型的值。
+        /// Gets a value of a specified type from a JSON object.
         /// </summary>
         public static object TryGetValue(JsonObject obj, string propertyName, Type type, Action<JsonNode> action = null, StringComparison stringComparison = StringComparison.OrdinalIgnoreCase)
         {

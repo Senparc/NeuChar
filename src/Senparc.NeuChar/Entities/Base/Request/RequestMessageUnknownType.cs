@@ -21,11 +21,11 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
 /*----------------------------------------------------------------
     Copyright (C) 2025 Senparc
     
-    文件名：RequestMessageUnknownType.cs
-    文件功能描述：未知请求类型
+    Filename: RequestMessageUnknownType.cs
+    File description: Unknown request message type
     
     
-    创建标识：Senparc - 20171027
+    Creation identifier: Senparc - 20171027
     
 ----------------------------------------------------------------*/
 
@@ -40,7 +40,7 @@ using System.Xml.Linq;
 namespace Senparc.NeuChar.Entities
 {
     /// <summary>
-    /// 未知请求类型
+    /// Unknown request message type.
     /// </summary>
     public class RequestMessageUnknownType : RequestMessageBase, IRequestMessageBase
     {
@@ -50,7 +50,7 @@ namespace Senparc.NeuChar.Entities
         }
 
         /// <summary>
-        /// 请求消息的XML对象（明文）
+        /// Plain-text XML document for the request message.
         /// </summary>
         [JsonIgnore]
         public XDocument RequestDocument { get; set; }
