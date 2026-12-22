@@ -21,11 +21,11 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
 /*----------------------------------------------------------------
     Copyright (C) 2025 Senparc
     
-    文件名：ResponseMessageUnknownType.cs
-    文件功能描述：未知响应类型
+    Filename: ResponseMessageUnknownType.cs
+    File description: Unknown response message type
     
     
-    创建标识：Senparc - 20190916
+    Creation identifier: Senparc - 20190916
     
 ----------------------------------------------------------------*/
 
@@ -34,12 +34,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Xml.Linq;
 
 namespace Senparc.NeuChar.Entities
 {
     /// <summary>
-    /// 未知响应类型
+    /// Unknown response message type.
     /// </summary>
     public class ResponseMessageUnknownType : ResponseMessageBase, IResponseMessageBase
     {
@@ -49,8 +50,9 @@ namespace Senparc.NeuChar.Entities
         }
 
         /// <summary>
-        /// 响应消息的XML对象（明文）
+        /// Plain-text XML document for the response message.
         /// </summary>
+        [JsonIgnore]
         public XDocument ResponseDocument { get; set; }
 
     }

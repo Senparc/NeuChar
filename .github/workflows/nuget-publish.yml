@@ -1,0 +1,194 @@
+name: Build and publish NuGet packages
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish packages to nuget.org using OIDC
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and pack
+    runs-on: windows-latest
+    timeout-minutes: 60
+    concurrency:
+      group: neuchar-build-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      BUILD_CONFIGURATION: Release
+      PACKAGE_DIRECTORY: ${{ github.workspace }}/artifacts/packages
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET SDKs
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Restore solution
+        run: dotnet restore src/Senparc.NeuChar_WithTests.sln
+
+      - name: Build solution
+        run: dotnet build src/Senparc.NeuChar_WithTests.sln --configuration $env:BUILD_CONFIGURATION --no-restore -p:GeneratePackageOnBuild=false
+
+      # WeiXin packages still depend on CO2NET 3.x; keep the ADO migration-test gate.
+      - name: Test CO2NET 4 migration
+        run: dotnet test src/Senparc.NeuChar.Tests/Senparc.NeuChar.Tests.csproj --configuration $env:BUILD_CONFIGURATION --no-restore -p:GeneratePackageOnBuild=false --filter "TestCategory=CO2NET4Migration" --logger trx --results-directory "${{ runner.temp }}/test-results"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neuchar-test-results-${{ github.run_id }}
+          path: ${{ runner.temp }}/test-results/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+      - name: Pack all NeuChar packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path $env:PACKAGE_DIRECTORY -Force | Out-Null
+          $projects = @(
+            'src/Senparc.NeuChar/Senparc.NeuChar.csproj',
+            'src/Senparc.NeuChar.App/Senparc.NeuChar.App.csproj',
+            'src/Senparc.NeuChar.AspNet/Senparc.NeuChar.AspNet.csproj'
+          )
+          foreach ($project in $projects) {
+            dotnet pack $project --configuration $env:BUILD_CONFIGURATION --no-build --no-restore --output $env:PACKAGE_DIRECTORY
+            if ($LASTEXITCODE -ne 0) { throw "Packing failed: $project" }
+          }
+
+          foreach ($id in @('Senparc.NeuChar', 'Senparc.NeuChar.App', 'Senparc.NeuChar.AspNet')) {
+            $project = "src/$id/$id.csproj"
+            $version = dotnet msbuild $project -p:Configuration=$env:BUILD_CONFIGURATION -getProperty:PackageVersion
+            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($version)) {
+              throw "Could not determine package version for $project"
+            }
+            $package = Join-Path $env:PACKAGE_DIRECTORY "$id.$($version.Trim()).nupkg"
+            if (-not (Test-Path -LiteralPath $package -PathType Leaf)) {
+              throw "Expected package was not generated: $package"
+            }
+          }
+
+      - name: Upload NuGet packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: neuchar-nuget-packages-${{ github.run_id }}
+          path: artifacts/packages/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  publish:
+    name: Publish packages to nuget.org
+    needs: build
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish == true) ||
+       (github.event_name == 'push' && vars.ENABLE_GITHUB_NUGET_PUBLISH == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: nuget-publish
+    concurrency:
+      group: neuchar-nuget-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download NuGet packages
+        uses: actions/download-artifact@v4
+        with:
+          name: neuchar-nuget-packages-${{ github.run_id }}
+          path: artifacts/packages
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: NuGet login with GitHub OIDC
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push NuGet packages
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          PACKAGE_DIRECTORY: ${{ github.workspace }}/artifacts/packages
+          LOG_DIRECTORY: ${{ github.workspace }}/artifacts/nuget-push-logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p "$LOG_DIRECTORY"
+          packages=("$PACKAGE_DIRECTORY"/*.nupkg)
+          if [[ -z "$NUGET_API_KEY" || ${#packages[@]} -eq 0 ]]; then
+            echo "::error::NuGet credentials or packages are missing."
+            exit 1
+          fi
+
+          failed=0
+          {
+            echo "## NuGet publishing summary"
+            echo
+            echo "| Package | Result |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for package in "${packages[@]}"; do
+            name="$(basename "$package")"
+            [[ "$name" == *.symbols.nupkg ]] && continue
+            log="$LOG_DIRECTORY/$name.log"
+            echo "Publishing $name"
+            set +e
+            dotnet nuget push "$package" \
+              --source "https://api.nuget.org/v3/index.json" \
+              --api-key "$NUGET_API_KEY" --skip-duplicate --timeout 3600 --force-english-output 2>&1 |
+              while IFS= read -r line || [[ -n "$line" ]]; do
+                printf '%s\n' "${line//"$NUGET_API_KEY"/***}"
+              done | tee "$log"
+            status=$?
+            set -e
+            if [[ $status -ne 0 ]]; then
+              result="Failed (exit $status)"
+              ((failed += 1))
+              echo "::error::Failed to publish $name."
+            elif grep -Eiq 'skip|already exists|duplicate|409|conflict' "$log"; then
+              result="Skipped (exists)"
+            else
+              result="Published"
+            fi
+            echo "| $name | $result |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          if [[ $failed -ne 0 ]]; then
+            exit 1
+          fi
+
+      - name: Upload NuGet push logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neuchar-nuget-push-logs-${{ github.run_id }}
+          path: artifacts/nuget-push-logs/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14

@@ -21,14 +21,17 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
 /*----------------------------------------------------------------
     Copyright (C) 2026 Senparc
 
-    文件名：MessageContextJsonConverter.cs
-    文件功能描述：使用 System.Text.Json 还原包含多态消息的 MessageContext
+    Filename: MessageContextJsonConverter.cs
+    File description: Restores MessageContext instances containing polymorphic messages with System.Text.Json
 
 
-    创建标识：Senparc - 20190915
+    Creation identifier: Senparc - 20190915
 
-    修改标识：Senparc - 20260723
-    修改描述：v3.0.0 迁移至 System.Text.Json，并兼容 CO2NET 4.x 的动态缓存对象
+    Modification identifier: Senparc - 20260723
+    Modification description: v3.0.0 Migrated to System.Text.Json and added CO2NET 4.x dynamic cache compatibility
+
+    Modification identifier: Senparc - 20261218
+    Modification description: v3.0.1 Preserved runtime message types and event enum names across distributed cache round trips
 
 ----------------------------------------------------------------*/
 
@@ -37,6 +40,7 @@ using Senparc.NeuChar.Entities;
 using Senparc.NeuChar.NeuralSystems;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -46,7 +50,7 @@ using System.Xml.Linq;
 namespace Senparc.NeuChar.Context
 {
     /// <summary>
-    /// 使用 System.Text.Json 反序列化包含多态请求、响应消息的上下文。
+    /// Restores a context containing polymorphic request and response messages with System.Text.Json.
     /// </summary>
     public class MessageContextJsonConverter<TMC, TRequest, TResponse> : JsonConverter<TMC>
         where TMC : class, IMessageContext<TRequest, TResponse>, new()
@@ -54,8 +58,12 @@ namespace Senparc.NeuChar.Context
         where TResponse : class, IResponseMessageBase
     {
         /// <summary>
-        /// 使用默认的 Senparc JSON 兼容设置反序列化消息上下文。
+        /// Deserializes a message context with the default Senparc JSON compatibility settings.
         /// </summary>
+#if NET8_0_OR_GREATER
+        [RequiresDynamicCode("Message context restoration uses runtime message mappings. Use an application-specific source-generated converter for Native AOT.")]
+        [RequiresUnreferencedCode("Message context restoration uses runtime message mappings. Preserve all message types when trimming.")]
+#endif
         public static TMC Deserialize(string json, JsonSerializerOptions options = null)
         {
             if (string.IsNullOrWhiteSpace(json))
@@ -67,8 +75,12 @@ namespace Senparc.NeuChar.Context
         }
 
         /// <summary>
-        /// 创建包含当前转换器的 JSON 设置。
+        /// Creates JSON options containing the current converter.
         /// </summary>
+#if NET8_0_OR_GREATER
+        [RequiresDynamicCode("Message context options use runtime polymorphic converters. Use an application-specific source-generated converter for Native AOT.")]
+        [RequiresUnreferencedCode("Message context options use runtime polymorphic converters. Preserve all message types when trimming.")]
+#endif
         public static JsonSerializerOptions CreateSerializerOptions(JsonSerializerOptions options = null)
         {
             var result = options == null
@@ -76,6 +88,21 @@ namespace Senparc.NeuChar.Context
                 : new JsonSerializerOptions(options);
 
             result.PropertyNameCaseInsensitive = true;
+            if (!ContainsRuntimeMessageConverter<TRequest>(result))
+            {
+                result.Converters.Add(new RuntimeMessageJsonConverter<TRequest>());
+            }
+
+            if (!ContainsRuntimeMessageConverter<TResponse>(result))
+            {
+                result.Converters.Add(new RuntimeMessageJsonConverter<TResponse>());
+            }
+
+            if (!ContainsStringEnumConverter(result))
+            {
+                result.Converters.Add(new JsonStringEnumConverter());
+            }
+
             if (!ContainsCurrentConverter(result))
             {
                 result.Converters.Add(new MessageContextJsonConverter<TMC, TRequest, TResponse>());
@@ -170,7 +197,7 @@ namespace Senparc.NeuChar.Context
                 }
                 catch (JsonException)
                 {
-                    // 兼容历史缓存：类型已经移动或旧 JSON 形状与当前类型不一致时，回退为动态值。
+                    // Preserve historical cache entries when the type moved or its JSON shape changed.
                 }
             }
 
@@ -412,6 +439,68 @@ namespace Senparc.NeuChar.Context
             }
 
             return false;
+        }
+
+        private static bool ContainsStringEnumConverter(JsonSerializerOptions options)
+        {
+            foreach (var converter in options.Converters)
+            {
+                if (converter is JsonStringEnumConverter)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool ContainsRuntimeMessageConverter<TMessage>(JsonSerializerOptions options)
+            where TMessage : class
+        {
+            foreach (var converter in options.Converters)
+            {
+                if (converter is RuntimeMessageJsonConverter<TMessage>)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private sealed class RuntimeMessageJsonConverter<TMessage> : JsonConverter<TMessage>
+            where TMessage : class
+        {
+            public override TMessage Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                var readOptions = new JsonSerializerOptions(options);
+                RemoveRuntimeMessageConverters(readOptions);
+                return JsonSerializer.Deserialize<TMessage>(ref reader, readOptions);
+            }
+
+            public override void Write(Utf8JsonWriter writer, TMessage value, JsonSerializerOptions options)
+            {
+                if (value == null)
+                {
+                    writer.WriteNullValue();
+                    return;
+                }
+
+                var writeOptions = new JsonSerializerOptions(options);
+                RemoveRuntimeMessageConverters(writeOptions);
+                JsonSerializer.Serialize(writer, value, value.GetType(), writeOptions);
+            }
+
+            private static void RemoveRuntimeMessageConverters(JsonSerializerOptions options)
+            {
+                for (var i = options.Converters.Count - 1; i >= 0; i--)
+                {
+                    if (options.Converters[i] is RuntimeMessageJsonConverter<TMessage>)
+                    {
+                        options.Converters.RemoveAt(i);
+                    }
+                }
+            }
         }
     }
 }
