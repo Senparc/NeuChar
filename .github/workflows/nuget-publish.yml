@@ -39,15 +39,37 @@ jobs:
             8.0.x
             10.0.x
 
-      - name: Restore solution
-        run: dotnet restore src/Senparc.NeuChar_WithTests.sln
+      - name: Restore .NET 8 integration tests
+        run: dotnet restore src/Senparc.NeuChar.Tests/Senparc.NeuChar.Tests.csproj -p:TargetFramework=net8.0
+
+      - name: Restore .NET 10 core tests
+        run: dotnet restore src/Senparc.NeuChar.ReleaseTests/Senparc.NeuChar.ReleaseTests.csproj
+
+      - name: Restore package projects
+        run: dotnet restore src/Senparc.NeuChar.sln
 
       - name: Build solution
-        run: dotnet build src/Senparc.NeuChar_WithTests.sln --configuration $env:BUILD_CONFIGURATION --no-restore -p:GeneratePackageOnBuild=false
+        run: dotnet build src/Senparc.NeuChar.sln --configuration $env:BUILD_CONFIGURATION --no-restore -p:GeneratePackageOnBuild=false
 
-      # WeiXin packages still depend on CO2NET 3.x; keep the ADO migration-test gate.
-      - name: Test CO2NET 4 migration
-        run: dotnet test src/Senparc.NeuChar.Tests/Senparc.NeuChar.Tests.csproj --configuration $env:BUILD_CONFIGURATION --no-restore -p:GeneratePackageOnBuild=false --filter "TestCategory=CO2NET4Migration" --logger trx --results-directory "${{ runner.temp }}/test-results"
+      - name: Test .NET 8 CO2NET migration
+        run: dotnet test src/Senparc.NeuChar.Tests/Senparc.NeuChar.Tests.csproj --framework net8.0 --configuration $env:BUILD_CONFIGURATION --no-restore -p:GeneratePackageOnBuild=false --filter "TestCategory=CO2NET4Migration" --logger trx --results-directory "${{ runner.temp }}/test-results/net8"
+
+      - name: Test .NET 10 core
+        run: dotnet test src/Senparc.NeuChar.ReleaseTests/Senparc.NeuChar.ReleaseTests.csproj --configuration $env:BUILD_CONFIGURATION --no-restore -p:GeneratePackageOnBuild=false --logger trx --results-directory "${{ runner.temp }}/test-results/net10"
+
+      - name: Verify test results are not empty
+        shell: pwsh
+        run: |
+          foreach ($framework in @('net8', 'net10')) {
+            $files = @(Get-ChildItem -Path "${{ runner.temp }}/test-results/$framework" -Filter '*.trx' -File)
+            if ($files.Count -ne 1) { throw "Expected one test result for $framework, found $($files.Count)." }
+            [xml]$result = Get-Content -LiteralPath $files[0].FullName -Raw
+            $counters = $result.SelectSingleNode("//*[local-name()='ResultSummary']/*[local-name()='Counters']")
+            if (-not $counters -or [int]$counters.executed -lt 1 -or [int]$counters.failed -ne 0) {
+              throw "No successful tests executed for $framework."
+            }
+            Write-Host "$framework`: $($counters.executed) tests executed."
+          }
 
       - name: Upload test results
         if: always()
@@ -74,17 +96,8 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Packing failed: $project" }
           }
 
-          foreach ($id in @('Senparc.NeuChar', 'Senparc.NeuChar.App', 'Senparc.NeuChar.AspNet')) {
-            $project = "src/$id/$id.csproj"
-            $version = dotnet msbuild $project -p:Configuration=$env:BUILD_CONFIGURATION -getProperty:PackageVersion
-            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($version)) {
-              throw "Could not determine package version for $project"
-            }
-            $package = Join-Path $env:PACKAGE_DIRECTORY "$id.$($version.Trim()).nupkg"
-            if (-not (Test-Path -LiteralPath $package -PathType Leaf)) {
-              throw "Expected package was not generated: $package"
-            }
-          }
+      - name: Validate packages and create checksums
+        run: python .github/scripts/validate-nuget-packages.py "$env:PACKAGE_DIRECTORY"
 
       - name: Upload NuGet packages
         uses: actions/upload-artifact@v4
@@ -123,6 +136,17 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+
+      - name: Verify downloaded packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts/packages
+          test -f SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 6
+          diff -u <(awk '{print $2}' SHA256SUMS | sort) \
+            <(find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort)
+          sha256sum --check SHA256SUMS
 
       - name: NuGet login with GitHub OIDC
         id: nuget-login

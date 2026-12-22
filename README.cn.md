@@ -56,7 +56,9 @@ PM> Install-Package Senparc.NeuChar
 
 ## NuGet 自动发布
 
-GitHub Actions 的 [NuGet 工作流](.github/workflows/nuget-publish.yml) 在 `master` 推送和针对 `master` 的 PR 上构建、执行现有的 `CO2NET4Migration` 测试门禁，并打包三个 NeuChar 项目。测试结果和 NuGet 包保留为工作流产物；由于现有 WeiXin 包仍依赖 CO2NET 3.x，此门禁并不代表完整测试套件通过。
+GitHub Actions 的 [NuGet 工作流](.github/workflows/nuget-publish.yml) 在 `master` 推送和针对 `master` 的 PR 上构建，在 .NET 8 运行现有 `CO2NET4Migration` 测试，在 .NET 10 运行不依赖 WeiXin 的核心测试，并打包三个 NeuChar 项目。发布前检查包 ID、版本、各目标框架的程序集、符号文件和下载产物校验和；测试结果与包保留为工作流产物。
+
+完整的 .NET 10 WeiXin 集成测试依赖需要在 NeuChar 之后发布的新版本 WeiXin 包，因此暂不作为发布门禁。新包发布后，应还原并运行 `Senparc.NeuChar.Tests` 的两个目标框架上的完整测试。
 
 启用 OIDC 发布前：
 
@@ -64,7 +66,7 @@ GitHub Actions 的 [NuGet 工作流](.github/workflows/nuget-publish.yml) 在 `m
 2. 在 GitHub 仓库创建 `nuget-publish` 环境，按需设置审批和仅允许 `master` 部署，并配置 secret `NUGET_USER` 为上述 nuget.org 账户的用户名（不是邮箱）。
 3. 先禁用 Azure DevOps 的 NuGet 推送或其自动触发，避免两套流水线同时发布；确认 GitHub 手动发布成功后，再撤销 ADO 使用的长期 API Key。
 
-工作流默认只构建，不自动发布。可在 `master` 手动运行并勾选 `publish`；如需每次推送 `master` 自动发布，将仓库变量 `ENABLE_GITHUB_NUGET_PUBLISH` 设为 `true`。发布使用短期 OIDC 凭据、跳过已存在版本，并保存各包推送日志和运行摘要；`.snupkg` 随构建产物保存，不单独推送，与原 ADO 流程一致。
+工作流默认只构建，不自动发布。可在 `master` 手动运行并勾选 `publish`；如需每次推送 `master` 自动发布，将仓库变量 `ENABLE_GITHUB_NUGET_PUBLISH` 设为 `true`。发布使用短期 OIDC 凭据、跳过已存在版本，并保存各包推送日志和运行摘要；`.snupkg` 随构建产物保存，并由 `dotnet nuget push` 按默认行为处理，与原 ADO 流程一致。
 
 ## RequestMsgType 支持（存在）情况
 
