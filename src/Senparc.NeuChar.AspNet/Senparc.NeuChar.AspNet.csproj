@@ -2,7 +2,7 @@
   <PropertyGroup>
 	  <!-- TODO: Move the .NET Standard targets to modern ASP.NET Core when their compatibility policy allows it. -->
     <TargetFrameworks>net462;netstandard2.0;netstandard2.1;net10.0</TargetFrameworks>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <AssemblyName>Senparc.NeuChar.AspNet</AssemblyName>
     <RootNamespace>Senparc.NeuChar.AspNet</RootNamespace>
     <FrameworkPathOverride Condition="'$(TargetFramework)' == 'net35'">$(Net35FrameworkPathOverride)</FrameworkPathOverride>
@@ -22,6 +22,9 @@
     <PackageIcon>icon.jpg</PackageIcon>
     <PackageReleaseNotes>
 		[2026-12-19] v2.0.0 Add net10.0 support and align with Senparc.NeuChar 3.1.0 and CO2NET.AspNet 3.0.0.
+		[2026-12-22] v2.1.0 Enable ASP.NET middleware compilation and configuration types for net10.0.
+		1、为 MessageHandler 中间件、扩展和选项类型增加 NET10_0_OR_GREATER 编译入口。
+		2、保持 net462、netstandard2.0 和 netstandard2.1 现有中间件行为兼容。
 	</PackageReleaseNotes>
     <RepositoryUrl>https://github.com/Senparc/NeuChar</RepositoryUrl>
     <Configurations>Debug;Release;Test</Configurations>
