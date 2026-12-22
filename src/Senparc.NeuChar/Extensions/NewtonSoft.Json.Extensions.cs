@@ -34,6 +34,7 @@ Detail: https://github.com/JeffreySu/WeiXinMPSDK/blob/master/license.md
 ----------------------------------------------------------------*/
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 #if !NET10_0_OR_GREATER
@@ -56,6 +57,10 @@ namespace Senparc.NeuChar.Extensions
         /// <param name="action"></param>
         /// <param name="stringComparison"></param>
         /// <returns></returns>
+#if NET8_0_OR_GREATER
+        [RequiresDynamicCode("JSON node conversion uses runtime type metadata. Use a JsonTypeInfo overload in Native AOT applications.")]
+        [RequiresUnreferencedCode("JSON node conversion uses runtime type metadata. Preserve the target type when trimming.")]
+#endif
         public static T TryGetValue<T>(this JsonObject obj, string propertyName, Action<JsonNode> action = null, StringComparison stringComparison = StringComparison.OrdinalIgnoreCase)
         {
             if (TryGetPropertyValue(obj, propertyName, stringComparison, out JsonNode value))
@@ -81,6 +86,10 @@ namespace Senparc.NeuChar.Extensions
         /// <param name="action"></param>
         /// <param name="stringComparison"></param>
         /// <returns></returns>
+#if NET8_0_OR_GREATER
+        [RequiresDynamicCode("JSON node conversion uses runtime type metadata. Use a JsonTypeInfo overload in Native AOT applications.")]
+        [RequiresUnreferencedCode("JSON node conversion uses runtime type metadata. Preserve the target type when trimming.")]
+#endif
         public static object TryGetValue(this JsonObject obj, string propertyName, Type type, Action<JsonNode> action = null, StringComparison stringComparison = StringComparison.OrdinalIgnoreCase)
         {
             if (type == null)

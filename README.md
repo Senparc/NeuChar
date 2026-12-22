@@ -13,8 +13,8 @@ The Chinese documentation is preserved in [README.cn.md](README.cn.md).
 | Package | Assembly | NuGet | Supported targets |
 |---------|----------|-------|-------------------|
 | NeuChar | Senparc.NeuChar.dll | [NuGet](https://www.nuget.org/packages/Senparc.NeuChar) | .NET Framework 4.6.2, .NET Standard 2.0/2.1, .NET 10 |
-| NeuChar.App | Senparc.NeuChar.App.dll | [NuGet](https://www.nuget.org/packages/Senparc.NeuChar.App) | .NET Framework 4.6.2, .NET Core |
-| NeuChar.AspNet | Senparc.NeuChar.AspNet.dll | [NuGet](https://www.nuget.org/packages/Senparc.NeuChar.AspNet) | .NET Framework 4.6.2, .NET Core |
+| NeuChar.App | Senparc.NeuChar.App.dll | [NuGet](https://www.nuget.org/packages/Senparc.NeuChar.App) | .NET Framework 4.6.2, .NET Standard 2.0/2.1, .NET 10 |
+| NeuChar.AspNet | Senparc.NeuChar.AspNet.dll | [NuGet](https://www.nuget.org/packages/Senparc.NeuChar.AspNet) | .NET Framework 4.6.2, .NET Standard 2.0/2.1, .NET 10 |
 
 ## JSON and Native AOT compatibility
 

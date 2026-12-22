@@ -11,7 +11,7 @@ Senparc.NeuChar 跨平台信息交互标准。使用 NeuChar 标准可以跨平�
 
 | 名称    |        DLL          |  Nuget                                                                                | 支持 .NET 版本 
 |---------|---------------------|---------------------------------------------------------------------------------------|--------------------------------------
-| NeuChar | Senparc.NeuChar.dll   | [![Senparc.NeuChar][1.1]][1.2]    [![Senparc.NeuChar][nuget-img-base]][nuget-url-base]  |   ![.NET 4.6.2][net462Y]    ![.NET Core][coreY]  ![.NET 8][net8Y]
+| NeuChar | Senparc.NeuChar.dll   | [![Senparc.NeuChar][1.1]][1.2]    [![Senparc.NeuChar][nuget-img-base]][nuget-url-base]  |   ![.NET 4.6.2][net462Y]    ![.NET Core][coreY]  ![.NET 8][net8Y]  ![.NET 10][net10Y]
 | NeuChar.App | Senparc.NeuChar.App.dll   | [![Senparc.NeuChar.App][2.1]][2.2]    [![Senparc.NeuChar.App][nuget-img-base-app]][nuget-url-base-app]  |   ![.NET 4.6.2][net462Y]  ![.NET Core][coreY]  ![.NET 8][net8Y]
 | NeuChar.AspNet | Senparc.NeuChar.AspNet.dll   | [![Senparc.NeuChar.AspNet.App][2.1]][2.2]    [![Senparc.NeuChar.App][nuget-img-base-app]][nuget-url-base-app]  |  ![.NET 4.6.2][net462Y]    ![.NET Core][coreY]  ![.NET 8][net8Y]
 
@@ -29,6 +29,7 @@ Senparc.NeuChar 跨平台信息交互标准。使用 NeuChar 标准可以跨平�
 [coreN-]: https://img.shields.io/badge/.NET%20Core----lightgrey.svg
 [net8Y]: https://img.shields.io/badge/.NET%208.0-Y-brightgreen.svg
 [net8N]: https://img.shields.io/badge/.NET%208.0-N-lightgrey.svg
+[net10Y]: https://img.shields.io/badge/.NET%2010-Y-brightgreen.svg
 
 [nuget-img-base]: https://img.shields.io/nuget/dt/Senparc.NeuChar.svg
 [nuget-url-base]: https://www.nuget.org/packages/Senparc.NeuChar

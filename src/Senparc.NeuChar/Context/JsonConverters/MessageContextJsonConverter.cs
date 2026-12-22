@@ -40,6 +40,7 @@ using Senparc.NeuChar.Entities;
 using Senparc.NeuChar.NeuralSystems;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -59,6 +60,10 @@ namespace Senparc.NeuChar.Context
         /// <summary>
         /// Deserializes a message context with the default Senparc JSON compatibility settings.
         /// </summary>
+#if NET8_0_OR_GREATER
+        [RequiresDynamicCode("Message context restoration uses runtime message mappings. Use an application-specific source-generated converter for Native AOT.")]
+        [RequiresUnreferencedCode("Message context restoration uses runtime message mappings. Preserve all message types when trimming.")]
+#endif
         public static TMC Deserialize(string json, JsonSerializerOptions options = null)
         {
             if (string.IsNullOrWhiteSpace(json))
@@ -72,6 +77,10 @@ namespace Senparc.NeuChar.Context
         /// <summary>
         /// Creates JSON options containing the current converter.
         /// </summary>
+#if NET8_0_OR_GREATER
+        [RequiresDynamicCode("Message context options use runtime polymorphic converters. Use an application-specific source-generated converter for Native AOT.")]
+        [RequiresUnreferencedCode("Message context options use runtime polymorphic converters. Preserve all message types when trimming.")]
+#endif
         public static JsonSerializerOptions CreateSerializerOptions(JsonSerializerOptions options = null)
         {
             var result = options == null
