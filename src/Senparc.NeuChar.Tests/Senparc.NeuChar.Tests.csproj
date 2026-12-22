@@ -2,7 +2,11 @@
 
   <PropertyGroup>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Version>1.0.0</Version>
     <IsPackable>false</IsPackable>
+    <PackageReleaseNotes>
+      [2026-12-22] v1.0.0 Align test dependencies with .NET 10 and CO2NET 3.0 compatibility.
+    </PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
