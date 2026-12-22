@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.6.2" />
+    <PackageReference Include="MSTest.TestAdapter" Version="3.0.4" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.0.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Senparc.NeuChar/Senparc.NeuChar.csproj" />
+    <Compile Include="../Senparc.NeuChar.Tests/Extensions/NewtonSoft.Json.Extensions.Tests.cs"
+             Link="NewtonSoft.Json.Extensions.Tests.cs" />
+  </ItemGroup>
+</Project>

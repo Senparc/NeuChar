@@ -38,10 +38,16 @@ PM> Install-Package Senparc.NeuChar
 ## NuGet publishing
 
 The [GitHub Actions workflow](.github/workflows/nuget-publish.yml) builds on pushes
-and pull requests to `master`, runs the existing `CO2NET4Migration` test gate, and
-packs all three NeuChar packages. Test results and packages are retained as
-artifacts. This gate is not the full test suite: the published WeiXin packages
-still depend on CO2NET 3.x.
+and pull requests to `master`, runs the existing `CO2NET4Migration` tests on
+.NET 8 and independent core release tests on .NET 10, and packs all three
+NeuChar packages. The package IDs, versions, framework assemblies, symbols and
+downloaded artifact checksums are checked before publishing.
+
+The full .NET 10 WeiXin integration tests depend on newer WeiXin packages that
+must be published after NeuChar. They are intentionally not part of this release
+gate. Once those packages are available, restore and run the complete
+`Senparc.NeuChar.Tests` project for both target frameworks. Test results and
+packages are retained as artifacts.
 
 Before enabling OIDC publishing:
 
